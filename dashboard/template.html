@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olist · Análise de E-commerce</title>
+<meta name="description" content="Análise exploratória de ~99 mil pedidos do e-commerce brasileiro Olist (2017–2018): vendas, logística, satisfação e clientes.">
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9;
+    --surface: #ffffff;
+    --ink: #191919;
+    --ink-2: #666666;
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --border: rgba(11,11,11,0.10);
+    --s1: #257de0;
+    --s2: #f47230;
+    --s1-soft: #9dc8f7;
+    --late: #dc3c3d;
+    --neutral: #c2c2c2;
+    --accent-ink: #1757ac;
+    --seq: #cce3fd,#9dc8f7,#6aabf1,#338ced,#2370cd,#1757ac,#0e3d7e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+      --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+      --s1: #338ced; --s2: #e76624; --s1-soft: #1b64be; --late: #eb6263; --neutral: #5a5a5a;
+      --accent-ink: #84b9f3;
+      --seq: #1e2a3a,#0f4a96,#1b64be,#2370cd,#338ced,#6aabf1,#b6d5f8;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --s1: #338ced; --s2: #e76624; --s1-soft: #1b64be; --late: #eb6263; --neutral: #5a5a5a;
+    --accent-ink: #84b9f3;
+    --seq: #1e2a3a,#0f4a96,#1b64be,#2370cd,#338ced,#6aabf1,#b6d5f8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.55; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  header.hero { padding: 64px 0 32px; }
+  .eyebrow { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); font-weight: 600; }
+  h1 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.12; margin: 12px 0 16px; letter-spacing: -0.02em; max-width: 820px; }
+  .lede { font-size: 18px; color: var(--ink-2); max-width: 720px; margin: 0; }
+  .meta { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; color: var(--ink-2); }
+  .meta a { color: var(--accent-ink); }
+  .toggle { margin-left: auto; background: none; border: 1px solid var(--border); color: var(--ink-2); border-radius: 8px; padding: 4px 10px; font: inherit; cursor: pointer; }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 8px 0 40px; }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
+  .tile .label { font-size: 13px; color: var(--ink-2); }
+  .tile .value { font-size: 26px; font-weight: 600; margin-top: 4px; letter-spacing: -0.01em; }
+
+  .callout { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 32px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 32px; align-items: center; margin-bottom: 48px; }
+  .callout .big { font-size: clamp(48px, 7vw, 76px); font-weight: 650; line-height: 1; letter-spacing: -0.03em; }
+  .callout .big small { font-size: 0.42em; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
+  .callout p { margin: 12px 0 0; color: var(--ink-2); font-size: 16px; }
+  .callout .vs { display: flex; gap: 28px; margin-top: 20px; }
+  .callout .vs div { font-size: 14px; color: var(--ink-2); }
+  .callout .vs b { display: block; font-size: 28px; color: var(--ink); font-weight: 600; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: 0; }
+
+  section { margin: 0 0 56px; }
+  section > h2 { font-size: 24px; letter-spacing: -0.01em; margin: 0 0 6px; }
+  section > .sub { color: var(--ink-2); margin: 0 0 20px; max-width: 760px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 18px 10px; min-width: 0; }
+  .card h3 { font-size: 15px; margin: 0 0 2px; font-weight: 600; }
+  .card .note { font-size: 13px; color: var(--ink-2); margin: 0 0 6px; }
+  .chart { width: 100%; height: 320px; }
+  .chart.tall { height: 520px; }
+  .insight { font-size: 14px; border-left: 3px solid var(--s1); padding: 2px 0 2px 12px; margin: 10px 0 8px; color: var(--ink); }
+  details { margin: 4px 0 6px; font-size: 13px; color: var(--ink-2); }
+  details summary { cursor: pointer; }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--grid); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--ink-2); font-weight: 600; }
+  td { color: var(--ink); }
+
+  .recs { counter-reset: r; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .rec { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+  .rec::before { counter-increment: r; content: "0" counter(r); font-size: 13px; font-weight: 700; color: var(--accent-ink); }
+  .rec h3 { font-size: 16px; margin: 6px 0 6px; }
+  .rec p { margin: 0; font-size: 14px; color: var(--ink-2); }
+  footer { border-top: 1px solid var(--border); padding: 24px 0 48px; color: var(--ink-2); font-size: 13px; }
+  footer a { color: var(--accent-ink); }
+  @media (max-width: 820px) {
+    .grid2, .callout { grid-template-columns: 1fr; }
+    .callout { padding: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="meta" style="margin:0 0 18px"><span class="eyebrow">Projeto de análise de dados · Python</span>
+      <button class="toggle" id="themeBtn" type="button" aria-label="Alternar tema claro/escuro">◐ Tema</button></div>
+    <h1>O atraso na entrega derruba a avaliação — e a Olist quase não tem cliente recorrente</h1>
+    <p class="lede">Análise exploratória de <span id="hdrPedidos"></span> pedidos do marketplace brasileiro Olist, de janeiro de 2017 a agosto de 2018: vendas, logística, satisfação, pagamentos e comportamento de clientes.</p>
+    <div class="meta">
+      <span>Autor: <strong>Ykaro Ayres</strong></span>
+      <span>Dados: <a href="https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce" target="_blank" rel="noopener">Brazilian E-Commerce Public Dataset by Olist</a></span>
+      <span><a href="https://github.com/ykaro-ayres/olist-analise" target="_blank" rel="noopener">Código no GitHub</a></span>
+    </div>
+  </header>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="callout">
+    <div>
+      <div class="eyebrow">Principal achado</div>
+      <div class="big" id="heroFig"></div>
+      <p id="heroText"></p>
+      <div class="vs">
+        <div><span class="dot" style="background:var(--s1)"></span>Entregue no prazo<b id="vsOk"></b>nota média</div>
+        <div><span class="dot" style="background:var(--late)"></span>Entregue com atraso<b id="vsLate"></b>nota média</div>
+      </div>
+    </div>
+    <div>
+      <div id="chDist" class="chart" role="img" aria-label="Distribuição das notas de avaliação, pedidos no prazo versus atrasados"></div>
+    </div>
+  </div>
+
+  <section>
+    <h2>1. Vendas</h2>
+    <p class="sub">O volume cresceu forte ao longo de 2017 e se estabilizou em 2018. A Black Friday de novembro/2017 gerou o maior pico da série.</p>
+    <div class="card">
+      <h3>Receita mensal (produtos + frete)</h3>
+      <p class="note">Pedidos não cancelados · R$</p>
+      <div id="chMensal" class="chart" role="img" aria-label="Receita mensal"></div>
+      <details><summary>Ver dados</summary><div id="tbMensal"></div></details>
+    </div>
+    <div class="grid2" style="margin-top:16px">
+      <div class="card">
+        <h3>Quando os clientes compram</h3>
+        <p class="note">Pedidos por dia da semana e hora</p>
+        <div id="chHeat" class="chart" role="img" aria-label="Mapa de calor de pedidos por dia e hora"></div>
+        <p class="insight">As compras se espalham das 10h às 22h, com a madrugada quase zerada. Segunda e terça lideram; sábado é o dia mais fraco. Útil para programar anúncios e e-mails.</p>
+      </div>
+      <div class="card">
+        <h3>Categorias que mais faturam</h3>
+        <p class="note">Top 10 por receita de produtos · categorias com 300+ itens</p>
+        <div id="chCat" class="chart" role="img" aria-label="Receita por categoria"></div>
+        <details><summary>Ver dados</summary><div id="tbCat"></div></details>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Logística e satisfação</h2>
+    <p class="sub">Chegar antes do prazo mantém a nota acima de 4. A partir do primeiro dia de atraso, a nota cai abruptamente — e com mais de 5 dias, a maioria dá 1 estrela.</p>
+    <div class="card">
+      <h3>Nota média por dias de atraso em relação ao prazo prometido</h3>
+      <p class="note">Pedidos entregues com avaliação</p>
+      <div id="chAtraso" class="chart" role="img" aria-label="Nota média por faixa de atraso"></div>
+      <p class="insight">Não é só demora: comparando pedidos com o <b>mesmo tempo de entrega</b>, o atrasado recebe de 0,5 a 1,8 ponto a menos. Um pedido de 22–30 dias dentro do prazo é mais bem avaliado (3,95) que um de 8–14 dias atrasado (3,35). O cliente avalia a promessa, não a velocidade.</p>
+      <details><summary>Ver dados</summary><div id="tbAtraso"></div></details>
+    </div>
+    <div class="grid2" style="margin-top:16px">
+      <div class="card">
+        <h3>Tempo de entrega × nota, por estado</h3>
+        <p class="note">Mediana de dias até a entrega · tamanho = nº de pedidos</p>
+        <div id="chUF" class="chart tall" role="img" aria-label="Dispersão de tempo de entrega e nota por estado"></div>
+      </div>
+      <div class="card">
+        <h3>% de pedidos atrasados por estado</h3>
+        <p class="note">Entregas após a data estimada</p>
+        <div id="chUFatraso" class="chart tall" role="img" aria-label="Percentual de atraso por estado"></div>
+      </div>
+    </div>
+    <p class="insight" style="margin-top:16px" id="insUF"></p>
+  </section>
+
+  <section>
+    <h2>3. Pagamentos</h2>
+    <p class="sub">Cartão de crédito domina, e o parcelamento cresce junto com o ticket — o cliente parcela para comprar itens mais caros.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>Meio de pagamento</h3>
+        <p class="note">% dos pedidos</p>
+        <div id="chPay" class="chart" role="img" aria-label="Participação por meio de pagamento"></div>
+      </div>
+      <div class="card">
+        <h3>Ticket médio por número de parcelas</h3>
+        <p class="note">Pedidos no cartão de crédito · R$</p>
+        <div id="chParc" class="chart" role="img" aria-label="Ticket médio por parcelas"></div>
+        <details><summary>Ver dados</summary><div id="tbParc"></div></details>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. Clientes</h2>
+    <p class="sub">O maior gargalo de crescimento: quase todo cliente compra uma única vez. A segmentação RFM (recência, frequência, valor) mostra onde está a receita.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>Clientes por número de compras</h3>
+        <p class="note">% dos clientes únicos</p>
+        <div id="chFreq" class="chart" role="img" aria-label="Clientes por número de compras"></div>
+      </div>
+      <div class="card">
+        <h3>Segmentos RFM: participação em clientes vs receita</h3>
+        <p class="note">Pedidos entregues</p>
+        <div id="chRFM" class="chart" role="img" aria-label="Segmentos RFM"></div>
+        <details><summary>Ver dados</summary><div id="tbRFM"></div></details>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>5. Recomendações</h2>
+    <p class="sub">O que eu levaria para a diretoria a partir dos dados.</p>
+    <div class="recs">
+      <div class="rec"><h3>Prometer prazos realistas</h3><p id="rec1"></p></div>
+      <div class="rec"><h3>Atacar Norte e Nordeste</h3><p id="rec2"></p></div>
+      <div class="rec"><h3>Criar recompra</h3><p id="rec3"></p></div>
+      <div class="rec"><h3>Reativar quem gastou muito</h3><p id="rec4"></p></div>
+    </div>
+  </section>
+
+  <footer>
+    Dados públicos da Olist (Kaggle, licença CC BY-NC-SA 4.0). Pipeline em Python (pandas) · visualizações em Plotly · notebook completo no repositório.<br>
+    Feito por Ykaro Ayres · <a href="https://ykaro-ayres.github.io/Portifolio/" target="_blank" rel="noopener">Portfólio</a>
+  </footer>
+</div>
+
+<script>
+const D = /*__DATA__*/null;
+
+const fmtInt = n => n.toLocaleString('pt-BR');
+const fmtBRL = (n, d = 0) => 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtCompactBRL = n => n >= 1e6 ? 'R$ ' + (n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi'
+  : n >= 1e3 ? 'R$ ' + (n / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + ' mil' : fmtBRL(n);
+const fmtDec = (n, d = 1) => n.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const mesLabel = s => { const [y, m] = s.split('-'); return MESES[+m - 1] + '/' + y.slice(2); };
+const titleCase = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+function table(el, headers, rows) {
+  const h = '<tr>' + headers.map(x => `<th>${x}</th>`).join('') + '</tr>';
+  const b = rows.map(r => '<tr>' + r.map(x => `<td>${x}</td>`).join('') + '</tr>').join('');
+  document.getElementById(el).innerHTML = `<table>${h}${b}</table>`;
+}
+
+// ---------- texto estático ----------
+function fillText() {
+  const k = D.kpis;
+  document.getElementById('hdrPedidos').textContent = fmtInt(k.pedidos);
+  const tiles = [
+    ['Pedidos', fmtInt(k.pedidos)],
+    ['Receita', fmtCompactBRL(k.receita)],
+    ['Ticket médio', fmtBRL(k.ticket_medio, 2)],
+    ['Nota média', fmtDec(k.nota_media, 2) + ' ★'],
+    ['Entrega (mediana)', fmtDec(k.dias_entrega_mediana) + ' dias'],
+    ['Clientes que recompram', fmtDec(k.pct_recompra) + '%'],
+  ];
+  document.getElementById('kpis').innerHTML = tiles.map(([l, v]) =>
+    `<div class="tile"><div class="label">${l}</div><div class="value">${v}</div></div>`).join('');
+
+  document.getElementById('heroFig').innerHTML = fmtDec(D.pct_1estrela_atrasado, 0) + '%<small> dão 1 estrela</small>';
+  document.getElementById('heroText').textContent =
+    `dos clientes que receberam o pedido com atraso. Entre os que receberam no prazo, são só ${fmtDec(D.pct_1estrela_no_prazo)}%. ` +
+    `Atrasos atingem ${fmtDec(k.pct_atraso)}% das entregas.`;
+  document.getElementById('vsOk').textContent = fmtDec(D.nota_no_prazo, 2);
+  document.getElementById('vsLate').textContent = fmtDec(D.nota_atrasado, 2);
+
+  const r = D.regioes, idx = n => r.regiao.indexOf(n);
+  document.getElementById('insUF').textContent =
+    `Quase ${fmtDec(D.pct_vendedores_sp, 0)}% dos vendedores estão em SP. Resultado: a mediana de entrega é ${fmtDec(r.dias_entrega[idx('Sudeste')])} dias no Sudeste, ` +
+    `contra ${fmtDec(r.dias_entrega[idx('Nordeste')])} no Nordeste e ${fmtDec(r.dias_entrega[idx('Norte')])} no Norte — e o Nordeste tem a maior taxa de atraso (${fmtDec(r.pct_atraso[idx('Nordeste')])}%).`;
+
+  const a = D.atraso_nota;
+  document.getElementById('rec1').textContent =
+    `A nota cai de ${fmtDec(a.nota[2], 1)} para ${fmtDec(a.nota[3], 1)} logo no primeiro dia de atraso. Calibrar o prazo estimado por rota e avisar proativamente sobre atrasos protege a reputação do marketplace.`;
+  document.getElementById('rec2').textContent =
+    `Estados como AL, MA e CE têm atraso acima de 13% e frete pesando mais no pedido. Centros de distribuição ou vendedores locais no Nordeste reduziriam prazo e frete.`;
+  const fq = D.frequencia;
+  document.getElementById('rec3').textContent =
+    `${fmtDec(fq.pct[0], 1)}% dos clientes compraram uma única vez. Programas de fidelidade, cupom pós-entrega e remarketing para as categorias de recompra natural têm o maior potencial de receita.`;
+  const s = D.rfm, i = s.segmento.indexOf('Alto valor adormecidos');
+  document.getElementById('rec4').textContent =
+    `O segmento “Alto valor adormecidos” é ${fmtDec(s.pct_clientes[i], 0)}% da base e ${fmtDec(s.pct_receita[i], 0)}% da receita, mas não compra há quase um ano. É o público ideal para campanhas de reativação.`;
+
+  // tabelas
+  const m = D.mensal;
+  table('tbMensal', ['Mês', 'Pedidos', 'Receita', 'Ticket'],
+    m.mes.map((x, j) => [mesLabel(x), fmtInt(m.pedidos[j]), fmtBRL(m.receita[j]), fmtBRL(m.ticket[j], 2)]));
+  table('tbAtraso', ['Faixa', 'Pedidos', 'Nota média', '% 1 estrela'],
+    a.faixa.map((x, j) => [x, fmtInt(a.pedidos[j]), fmtDec(a.nota[j], 2), fmtDec(a.pct_1estrela[j]) + '%']));
+  const c = D.categorias;
+  table('tbCat', ['Categoria', 'Receita', 'Itens', 'Preço médio', 'Nota'],
+    c.categoria.slice(0, 10).map((x, j) => [titleCase(x), fmtBRL(c.receita[j]), fmtInt(c.itens[j]), fmtBRL(c.preco_medio[j], 2), fmtDec(c.nota[j], 2)]));
+  const p = D.parcelas;
+  table('tbParc', ['Parcelas', '% pedidos', 'Ticket médio'],
+    p.parcelas.map((x, j) => [x, fmtDec(p.pct[j]) + '%', fmtBRL(p.ticket[j], 2)]));
+  table('tbRFM', ['Segmento', 'Clientes', '% clientes', '% receita', 'Gasto médio', 'Recência (mediana, dias)'],
+    s.segmento.map((x, j) => [x, fmtInt(s.clientes[j]), fmtDec(s.pct_clientes[j]) + '%', fmtDec(s.pct_receita[j]) + '%', fmtBRL(s.ticket[j], 2), fmtInt(s.recencia[j])]));
+}
+
+// ---------- gráficos ----------
+function baseLayout(extra = {}) {
+  const ink2 = css('--ink-2');
+  return Object.assign({
+    paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+    font: { family: 'system-ui, -apple-system, Segoe UI, sans-serif', size: 12, color: ink2 },
+    margin: { l: 48, r: 12, t: 10, b: 40 },
+    hoverlabel: { bgcolor: css('--surface'), bordercolor: css('--axis'), font: { color: css('--ink'), size: 13 } },
+    xaxis: { gridcolor: css('--grid'), linecolor: css('--axis'), zeroline: false, showgrid: false, ticks: '', fixedrange: true },
+    yaxis: { gridcolor: css('--grid'), linecolor: css('--axis'), zeroline: false, ticks: '', fixedrange: true },
+    showlegend: false, bargap: 0.28,
+  }, extra);
+}
+const CFG = { displayModeBar: false, responsive: true, locale: 'pt-BR' };
+const BAR = { marker: { cornerradius: 4 } };
+
+function draw() {
+  const s1 = css('--s1'), s2 = css('--s2'), late = css('--late'), neutral = css('--neutral'), ink = css('--ink'), ink2 = css('--ink-2');
+
+  // Distribuição das notas
+  const dn = D.dist_notas;
+  Plotly.react('chDist', [
+    { type: 'bar', name: 'No prazo', x: dn.nota.map(n => n + '★'), y: dn.no_prazo, marker: { color: s1, cornerradius: 4 },
+      hovertemplate: 'No prazo · %{x}: <b>%{y:.1f}%</b><extra></extra>' },
+    { type: 'bar', name: 'Atrasado', x: dn.nota.map(n => n + '★'), y: dn.atrasado, marker: { color: late, cornerradius: 4 },
+      hovertemplate: 'Atrasado · %{x}: <b>%{y:.1f}%</b><extra></extra>' },
+  ], baseLayout({ barmode: 'group', bargroupgap: 0.08, showlegend: true,
+    legend: { orientation: 'h', x: 0, y: 1.12, font: { color: ink2 } },
+    yaxis: Object.assign(baseLayout().yaxis, { ticksuffix: '%' }), margin: { l: 44, r: 8, t: 30, b: 30 } }), CFG);
+
+  // Receita mensal
+  const m = D.mensal, xs = m.mes.map(mesLabel);
+  const bf = m.mes.indexOf('2017-11');
+  Plotly.react('chMensal', [{
+    type: 'scatter', mode: 'lines+markers', x: xs, y: m.receita, line: { color: s1, width: 2 },
+    marker: { size: 8, color: s1, line: { color: css('--surface'), width: 2 } },
+    customdata: m.pedidos.map((p, j) => [p, m.ticket[j]]),
+    hovertemplate: '<b>%{x}</b><br>Receita: R$ %{y:,.0f}<br>Pedidos: %{customdata[0]:,}<br>Ticket: R$ %{customdata[1]:,.2f}<extra></extra>',
+  }], baseLayout({
+    hovermode: 'x unified',
+    yaxis: Object.assign(baseLayout().yaxis, { tickprefix: 'R$ ', tickformat: '~s', rangemode: 'tozero' }),
+    margin: { l: 70, r: 12, t: 10, b: 40 },
+    xaxis: Object.assign(baseLayout().xaxis, { nticks: window.innerWidth < 600 ? 6 : 20, tickangle: 0, showspikes: true, spikemode: 'across', spikethickness: 1, spikecolor: css('--axis'), spikedash: 'solid' }),
+    annotations: [{ x: xs[bf], y: m.receita[bf], text: 'Black Friday', showarrow: true, arrowhead: 0, ax: -60, ay: -24,
+      font: { color: ink, size: 12 }, arrowcolor: css('--axis') }],
+    separators: ',.',
+  }), CFG);
+
+  // Heatmap dia x hora
+  const h = D.heatmap, seq = css('--seq').split(',').map(x => x.trim());
+  Plotly.react('chHeat', [{
+    type: 'heatmap', z: h.z, x: h.horas.map(x => x + 'h'), y: h.dias, xgap: 2, ygap: 2,
+    colorscale: seq.map((c, j) => [j / (seq.length - 1), c]),
+    colorbar: { thickness: 8, outlinewidth: 0, tickfont: { color: ink2 }, len: 0.9 },
+    hovertemplate: '%{y}, %{x}: <b>%{z:,} pedidos</b><extra></extra>',
+  }], baseLayout({ yaxis: Object.assign(baseLayout().yaxis, { autorange: 'reversed' }),
+    xaxis: Object.assign(baseLayout().xaxis, { dtick: 3 }), margin: { l: 40, r: 8, t: 10, b: 30 }, separators: ',.' }), CFG);
+
+  // Categorias
+  const c = D.categorias, n = 10;
+  const cats = c.categoria.slice(0, n).map(titleCase).reverse();
+  Plotly.react('chCat', [{
+    type: 'bar', orientation: 'h', y: cats, x: c.receita.slice(0, n).reverse(), marker: { color: s1, cornerradius: 4 },
+    customdata: c.nota.slice(0, n).map((x, j) => [x, c.itens[j]]).reverse(),
+    texttemplate: 'R$ %{x:.3s}', textposition: 'outside', textfont: { color: ink2, size: 11 }, cliponaxis: false,
+    hovertemplate: '<b>%{y}</b><br>Receita: R$ %{x:,.0f}<br>Itens: %{customdata[1]:,}<br>Nota média: %{customdata[0]:.2f}<extra></extra>',
+  }], baseLayout({ margin: { l: 150, r: 56, t: 4, b: 24 }, xaxis: Object.assign(baseLayout().xaxis, { visible: false }), separators: ',.' }), CFG);
+
+  // Atraso x nota
+  const a = D.atraso_nota;
+  const colors = a.faixa.map(f => f.includes('atrasado') ? late : s1);
+  Plotly.react('chAtraso', [{
+    type: 'bar', x: a.faixa, y: a.nota, marker: { color: colors, cornerradius: 4 },
+    customdata: a.pedidos.map((p, j) => [p, a.pct_1estrela[j]]),
+    texttemplate: '%{y:.2f}', textposition: 'outside', textfont: { color: ink, size: 13 }, cliponaxis: false,
+    hovertemplate: '<b>%{x}</b><br>Nota média: %{y:.2f}<br>% com 1 estrela: %{customdata[1]:.1f}%<br>Pedidos: %{customdata[0]:,}<extra></extra>',
+  }], baseLayout({ yaxis: Object.assign(baseLayout().yaxis, { range: [0, 5], dtick: 1 }), margin: { l: 36, r: 12, t: 20, b: 40 },
+    shapes: [{ type: 'line', xref: 'paper', x0: 0.5, x1: 0.5, yref: 'paper', y0: 0, y1: 1, line: { color: css('--axis'), width: 1, dash: 'dot' } }],
+    annotations: [
+      { xref: 'paper', x: 0.25, yref: 'paper', y: 1.02, text: '◀ antes do prazo', showarrow: false, font: { color: ink2, size: 12 } },
+      { xref: 'paper', x: 0.75, yref: 'paper', y: 1.02, text: 'com atraso ▶', showarrow: false, font: { color: late, size: 12 } }],
+    separators: ',.' }), CFG);
+
+  // UF scatter
+  const u = D.estados;
+  Plotly.react('chUF', [{
+    type: 'scatter', mode: 'markers+text', x: u.dias_entrega, y: u.nota, text: u.customer_state,
+    textposition: 'top center', textfont: { color: ink2, size: 10 },
+    marker: { color: s1, opacity: 0.75, size: u.pedidos.map(p => 8 + Math.sqrt(p) / 4.5), line: { color: css('--surface'), width: 2 } },
+    customdata: u.pedidos.map((p, j) => [p, u.pct_atraso[j], u.frete_medio[j]]),
+    hovertemplate: '<b>%{text}</b><br>Entrega mediana: %{x:.1f} dias<br>Nota média: %{y:.2f}<br>% atraso: %{customdata[1]:.1f}%<br>Frete médio: R$ %{customdata[2]:.2f}<br>Pedidos: %{customdata[0]:,}<extra></extra>',
+  }], baseLayout({
+    xaxis: Object.assign(baseLayout().xaxis, { title: { text: 'Dias até a entrega (mediana)', font: { size: 12 } }, showgrid: true }),
+    yaxis: Object.assign(baseLayout().yaxis, { title: { text: 'Nota média', font: { size: 12 } } }),
+    margin: { l: 52, r: 12, t: 10, b: 48 }, separators: ',.' }), CFG);
+
+  // UF % atraso
+  const ord = u.customer_state.map((s, j) => [s, u.pct_atraso[j], u.pedidos[j]]).sort((x, y) => x[1] - y[1]);
+  const media = D.kpis.pct_atraso;
+  Plotly.react('chUFatraso', [{
+    type: 'bar', orientation: 'h', y: ord.map(o => o[0]), x: ord.map(o => o[1]),
+    marker: { color: ord.map(o => o[1] > media ? late : neutral), cornerradius: 4 },
+    customdata: ord.map(o => o[2]),
+    hovertemplate: '<b>%{y}</b>: %{x:.1f}% atrasados<br>Pedidos: %{customdata:,}<extra></extra>',
+  }], baseLayout({ bargap: 0.22, margin: { l: 32, r: 12, t: 10, b: 30 },
+    xaxis: Object.assign(baseLayout().xaxis, { ticksuffix: '%', showgrid: true }),
+    yaxis: Object.assign(baseLayout().yaxis, { tickfont: { size: 10 } }),
+    shapes: [{ type: 'line', x0: media, x1: media, yref: 'paper', y0: 0, y1: 1, line: { color: ink2, width: 1, dash: 'dot' } }],
+    annotations: [{ x: media, yref: 'paper', y: 0.02, text: `média ${fmtDec(media)}%`, showarrow: false, xanchor: 'left', xshift: 4, font: { color: ink2, size: 11 } }],
+    separators: ',.' }), CFG);
+
+  // Pagamentos
+  const p = D.pagamentos;
+  Plotly.react('chPay', [{
+    type: 'bar', orientation: 'h', y: p.tipo.slice().reverse(), x: p.pct.slice().reverse(), marker: { color: s1, cornerradius: 4 },
+    customdata: p.ticket.slice().reverse(),
+    texttemplate: '%{x:.1f}%', textposition: 'outside', textfont: { color: ink2 }, cliponaxis: false,
+    hovertemplate: '<b>%{y}</b>: %{x:.1f}% dos pedidos<br>Ticket médio: R$ %{customdata:.2f}<extra></extra>',
+  }], baseLayout({ margin: { l: 120, r: 48, t: 4, b: 24 }, xaxis: Object.assign(baseLayout().xaxis, { visible: false }), separators: ',.' }), CFG);
+
+  const pc = D.parcelas;
+  Plotly.react('chParc', [{
+    type: 'bar', x: pc.parcelas, y: pc.ticket, marker: { color: s1, cornerradius: 4 },
+    customdata: pc.pct, texttemplate: 'R$ %{y:.0f}', textposition: 'outside', textfont: { color: ink2 }, cliponaxis: false,
+    hovertemplate: '<b>%{x}</b><br>Ticket médio: R$ %{y:.2f}<br>%{customdata:.1f}% dos pedidos no cartão<extra></extra>',
+  }], baseLayout({ yaxis: Object.assign(baseLayout().yaxis, { tickprefix: 'R$ ' }), margin: { l: 56, r: 8, t: 20, b: 30 }, separators: ',.' }), CFG);
+
+  // Frequência
+  const f = D.frequencia;
+  Plotly.react('chFreq', [{
+    type: 'bar', x: f.compras.map(x => x + (x === '1' ? ' compra' : ' compras')), y: f.pct,
+    marker: { color: f.compras.map((x, j) => j === 0 ? s1 : css('--s1-soft')), cornerradius: 4 },
+    customdata: f.clientes, texttemplate: '%{y:.1f}%', textposition: 'outside', textfont: { color: ink }, cliponaxis: false,
+    hovertemplate: '<b>%{x}</b>: %{customdata:,} clientes (%{y:.2f}%)<extra></extra>',
+  }], baseLayout({ yaxis: Object.assign(baseLayout().yaxis, { ticksuffix: '%', range: [0, 108] }), margin: { l: 44, r: 8, t: 16, b: 30 }, separators: ',.' }), CFG);
+
+  // RFM
+  const s = D.rfm;
+  Plotly.react('chRFM', [
+    { type: 'bar', orientation: 'h', name: '% dos clientes', y: s.segmento.slice().reverse(), x: s.pct_clientes.slice().reverse(),
+      marker: { color: s1, cornerradius: 4 }, hovertemplate: '<b>%{y}</b><br>%{x:.1f}% dos clientes<extra></extra>' },
+    { type: 'bar', orientation: 'h', name: '% da receita', y: s.segmento.slice().reverse(), x: s.pct_receita.slice().reverse(),
+      marker: { color: s2, cornerradius: 4 }, hovertemplate: '<b>%{y}</b><br>%{x:.1f}% da receita<extra></extra>' },
+  ], baseLayout({ barmode: 'group', bargroupgap: 0.08, showlegend: true, legend: { orientation: 'h', x: 0, y: 1.1, font: { color: ink2 }, traceorder: 'normal' },
+    xaxis: Object.assign(baseLayout().xaxis, { ticksuffix: '%', showgrid: true }), margin: { l: 150, r: 8, t: 30, b: 30 }, separators: ',.' }), CFG);
+}
+
+// ---------- tema ----------
+const btn = document.getElementById('themeBtn');
+btn.addEventListener('click', () => {
+  const cur = document.documentElement.dataset.theme
+    || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.dataset.theme = cur === 'dark' ? 'light' : 'dark';
+  draw();
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+
+fillText();
+draw();
+</script>
+</body>
+</html>
