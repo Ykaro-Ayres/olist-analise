@@ -11,7 +11,7 @@ code = lambda s: C.append(nbf.v4.new_code_cell(s.strip()))
 md("""
 # Análise de E-commerce · Olist (2017–2018)
 
-**Autor:** Ykaro Ayres · **Dashboard interativo:** [ykaro-ayres.github.io/olist-analise](https://ykaro-ayres.github.io/olist-analise/)
+**Autor:** Ykaro Souza · **Dashboard interativo:** [ykaro-ayres.github.io/olist-analise](https://ykaro-ayres.github.io/olist-analise/)
 
 A Olist é um marketplace que conecta pequenos lojistas aos grandes e-commerces do Brasil. O dataset público tem ~100 mil pedidos reais (anonimizados) feitos entre 2016 e 2018.
 

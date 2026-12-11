@@ -83,4 +83,4 @@ jupyter notebook notebooks/analise_olist.ipynb
 
 ---
 
-Feito por **Ykaro Ayres** · [Portfólio](https://ykaro-ayres.github.io/Portifolio/)
+Feito por **Ykaro Souza** · [Portfólio](https://ykaro-ayres.github.io/Portifolio/)
